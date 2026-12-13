@@ -44,7 +44,7 @@ theme:
 warmup:
   # Distinct consumers for pulseboard_learning_warmup.py. Each consumer
   # calls all 6 APIs once. Aim above the sensor's learning threshold.
-  consumers: 2200
+  consumers: 5000
   # Parallel consumers. /api/v1/hosts queries Prometheus on every call, so
   # keep this low.
   threads: 3

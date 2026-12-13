@@ -22,7 +22,7 @@ colors/titles and the snapshot's own banner_html, never new HTML. At the end
 the target is written once more and checked.
 
 Usage:
-    python3 pulseboard_learning_warmup.py                      # 2200 consumers, 3 threads
+    python3 pulseboard_learning_warmup.py                      # 5000 consumers (config), 3 threads
     python3 pulseboard_learning_warmup.py --consumers 3 -v     # smoke test
     python3 pulseboard_learning_warmup.py --start 1000 --consumers 1200   # resume
     python3 pulseboard_learning_warmup.py --no-reset           # skip the reset API
@@ -62,7 +62,7 @@ def main():
 
     cfg = pb.load_config(a.config)
     w = cfg.get("warmup") or {}
-    n = a.consumers or int(w.get("consumers", 2200))
+    n = a.consumers or int(w.get("consumers", 5000))
     threads = a.threads or int(w.get("threads", 3))
     base = (a.base or pb.base_url(cfg)).rstrip("/")
     tout = pb.timeout(cfg)

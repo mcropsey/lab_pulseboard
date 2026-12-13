@@ -85,7 +85,7 @@ the Noname eBPF sensor), built the same way as `crapi-traffic` and
      POST /api/v1/theme/reset   {'ok': 3}
    ```
 
-2. Full learning run (2200 consumers, about 13,000 requests):
+2. Full learning run (5000 consumers, about 45,000 requests; 5000 is the authentication-learning target):
 
    ```
    mkdir -p logs
