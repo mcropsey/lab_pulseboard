@@ -1,0 +1,285 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Lab PulseBoard API",
+    "description": "PulseBoard - fancy lab status dashboard (intentionally vulnerable demo app). Shows live CPU/mem/disk/load for every host in the lab (reading Prometheus) and lets an admin customize the page's look. NOTE: POST /api/v1/theme has no server-side authorization (broken function-level authz) and banner_html is a stored-XSS sink.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://192.168.1.91",
+      "description": "Lab kubeadm cluster ubuntu-1..3, ingress-nginx :80 (Noname sensor mikec-k8s-sensor)"
+    },
+    {
+      "url": "http://192.168.1.75:30090",
+      "description": "rk Pi microk8s cluster NodePort (not monitored by the Noname sensor)"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/host": {
+      "get": {
+        "summary": "Which k8s node/pod is serving this request",
+        "description": "Returns Downward API env vars identifying the node and pod that answered.",
+        "operationId": "getHostInfo",
+        "responses": {
+          "200": {
+            "description": "Serving node/pod info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "node": {
+                      "type": "string",
+                      "example": "rk2"
+                    },
+                    "node_ip": {
+                      "type": "string",
+                      "example": "192.168.1.76"
+                    },
+                    "pod": {
+                      "type": "string",
+                      "example": "pulseboard-d79f57978-zc88b"
+                    },
+                    "pod_ip": {
+                      "type": "string",
+                      "example": "10.1.98.2"
+                    },
+                    "worker_pid": {
+                      "type": "integer",
+                      "example": 8
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/theme": {
+      "get": {
+        "summary": "Get current theme",
+        "description": "Anyone can read; it's just page styling. Shared across replicas/workers via Redis.",
+        "operationId": "getTheme",
+        "responses": {
+          "200": {
+            "description": "Current theme",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Theme"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Update theme",
+        "description": "Meant to be admin-only (UI gates the Admin panel with a client-side passcode check), but the endpoint never verifies that gate or any credential \u2014 broken function-level authorization. banner_html is stored and inserted via innerHTML unescaped, so it is also a stored-XSS sink.",
+        "operationId": "setTheme",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "text_color": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "accent_color": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "banner_html": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Stored-XSS sink: inserted into the page via innerHTML unescaped."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated theme (server stamps updated_by from X-Forwarded-For / remote_addr, and updated_at in UTC)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Theme"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/theme/reset": {
+      "post": {
+        "summary": "Reset theme to defaults",
+        "description": "Same authz gap as POST /api/v1/theme. Quick 'undo' button for the UI.",
+        "operationId": "resetTheme",
+        "responses": {
+          "200": {
+            "description": "Default theme restored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Theme"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hosts": {
+      "get": {
+        "summary": "Live metrics for every lab host",
+        "description": "Read-only proxy over the lab's Prometheus (node_exporter metrics). Returns one entry per host with up/role/cpu/mem/disk/load/uptime/temp.",
+        "operationId": "getHosts",
+        "responses": {
+          "200": {
+            "description": "Per-host metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HostMetrics"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Theme": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Lab PulseBoard"
+          },
+          "bg_color": {
+            "type": "string",
+            "example": "#0f172a"
+          },
+          "text_color": {
+            "type": "string",
+            "example": "#e2e8f0"
+          },
+          "accent_color": {
+            "type": "string",
+            "example": "#38bdf8"
+          },
+          "banner_html": {
+            "type": "string",
+            "description": "Rendered via innerHTML on the frontend \u2014 stored-XSS sink.",
+            "example": ""
+          },
+          "updated_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "X-Forwarded-For or remote_addr of last writer",
+            "example": null
+          },
+          "updated_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "UTC timestamp of last write",
+            "example": null
+          }
+        }
+      },
+      "HostMetrics": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "example": "hv-rocky-linux-1"
+          },
+          "role": {
+            "type": "string",
+            "example": "observability hub + lab agents"
+          },
+          "up": {
+            "type": "boolean",
+            "example": true
+          },
+          "cpu_pct": {
+            "type": "number",
+            "format": "float",
+            "example": 0.9
+          },
+          "mem_pct": {
+            "type": "number",
+            "format": "float",
+            "example": 45.2
+          },
+          "disk_pct": {
+            "type": "number",
+            "format": "float",
+            "example": 49.5
+          },
+          "load5": {
+            "type": "number",
+            "format": "float",
+            "example": 0.11
+          },
+          "uptime_s": {
+            "type": "integer",
+            "example": 2854834
+          },
+          "temp_c": {
+            "type": "number",
+            "format": "float",
+            "nullable": true,
+            "example": null
+          }
+        }
+      }
+    }
+  }
+}

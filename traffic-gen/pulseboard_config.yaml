@@ -1,0 +1,40 @@
+# ============================================================================
+# pulseboard_config.yaml  —  configuration for the PulseBoard traffic scripts
+# ----------------------------------------------------------------------------
+# PulseBoard is an intentionally vulnerable lab dashboard (.91 kubeadm cluster).
+# It exposes 6 APIs (see pulseboard-openapi.json):
+#   GET  /health               GET  /api/v1/host
+#   GET  /api/v1/theme         POST /api/v1/theme
+#   POST /api/v1/theme/reset   GET  /api/v1/hosts
+# There is no auth, so the sensor tells consumers apart by source IP
+# (X-Forwarded-For).
+# ============================================================================
+
+target:
+  # Where every request is sent: the .91 kubeadm cluster (ubuntu-1..3), port
+  # 80 through ingress-nginx, where the Noname sensor (mikec-k8s-sensor) runs.
+  # (.75:30090 is the separate rk Pi cluster - NOT monitored by that sensor.)
+  base_url: "http://192.168.1.91"
+
+theme:
+  # What every theme write (POST /api/v1/theme) sends, and what the page is
+  # put back to after POST /api/v1/theme/reset.
+  #   "live" -> snapshot the theme as it is when the script starts and keep
+  #             writing that back (the page never visibly changes).
+  #   Put a mapping here instead to pin a specific theme, e.g.
+  #     restore_to: {title: "Lab PulseBoard", bg_color: "#000000",
+  #                  text_color: "#e2e8f0", accent_color: "#38bdf8",
+  #                  banner_html: ""}
+  restore_to: "live"
+
+warmup:
+  # Distinct consumers for pulseboard_learning_warmup.py. Each consumer
+  # calls all 6 APIs once. Aim above the sensor's learning threshold.
+  consumers: 2200
+  # Parallel consumers. /api/v1/hosts queries Prometheus on every call, so
+  # keep this low.
+  threads: 3
+
+http:
+  # Per-request timeout in seconds.
+  timeout: 10.0

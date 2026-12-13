@@ -1,0 +1,16 @@
+# Makes PulseBoard the default site on port 80/443 on BOTH Pi nodes: any
+# request to the ingress controller that doesn't match another host-based
+# Ingress (e.g. vampi's) falls through to this. No hostname or Host header
+# needed - just http://192.168.1.75/ or http://192.168.1.76/.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pulseboard-default
+  namespace: pulseboard
+spec:
+  ingressClassName: public
+  defaultBackend:
+    service:
+      name: pulseboard
+      port:
+        number: 80

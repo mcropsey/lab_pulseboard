@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulseboard
+  namespace: pulseboard
+  labels: {app: pulseboard}
+spec:
+  replicas: 3 # one per node (rk1/rk2/rk3). Theme state lives in the shared
+              # pulseboard-redis, so a defacement is consistent across all
+              # replicas and gunicorn workers.
+  selector: {matchLabels: {app: pulseboard}}
+  template:
+    metadata: {labels: {app: pulseboard}}
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: pulseboard}}
+      containers:
+        - name: apache
+          image: 192.168.1.75:32000/pulseboard-apache:v2-20261209
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: 8080}
+            initialDelaySeconds: 8
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests: {cpu: "50m", memory: "64Mi"}
+            limits: {cpu: "500m", memory: "128Mi"}
+        - name: app
+          image: 192.168.1.75:32000/pulseboard-app:v2-20261209
+          env:
+            - name: PROMETHEUS_URL
+              value: "http://192.168.1.98:9090"
+            - name: REDIS_URL
+              value: "redis://pulseboard-redis:6379/0"
+            # Downward API: lets the page show which node/pod served it
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+            - name: NODE_IP
+              valueFrom: {fieldRef: {fieldPath: status.hostIP}}
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: POD_IP
+              valueFrom: {fieldRef: {fieldPath: status.podIP}}
+          # gunicorn binds 127.0.0.1:5000 (loopback-only, reached only by the
+          # apache container's reverse proxy over the shared pod netns).
+          # kubelet httpGet probes hit the Pod IP and can't reach loopback, so
+          # these probe through apache's :8080, which proxies /health to it.
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 5
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: {cpu: "100m", memory: "64Mi"}
+            limits: {cpu: "1000m", memory: "128Mi"}

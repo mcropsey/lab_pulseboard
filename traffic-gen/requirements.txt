@@ -1,0 +1,3 @@
+# pulseboard traffic scripts runtime dependencies
+requests>=2.31.0
+PyYAML>=6.0

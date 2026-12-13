@@ -1,0 +1,38 @@
+# Shared theme store for PulseBoard. No persistence on purpose: restarting
+# this deployment wipes any defacement back to the default theme.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulseboard-redis
+  namespace: pulseboard
+  labels: {app: pulseboard-redis}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: pulseboard-redis}}
+  template:
+    metadata: {labels: {app: pulseboard-redis}}
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "32mb"]
+          ports: [{containerPort: 6379}]
+          readinessProbe:
+            tcpSocket: {port: 6379}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: 6379}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: "20m", memory: "16Mi"}
+            limits: {cpu: "250m", memory: "64Mi"}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulseboard-redis
+  namespace: pulseboard
+spec:
+  type: ClusterIP
+  selector: {app: pulseboard-redis}
+  ports: [{port: 6379, targetPort: 6379}]

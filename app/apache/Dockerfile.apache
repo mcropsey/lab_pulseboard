@@ -1,0 +1,28 @@
+FROM debian:bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential wget ca-certificates \
+      libapr1-dev libaprutil1-dev libpcre2-dev libnghttp2-dev libssl-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+RUN wget -q https://archive.apache.org/dist/httpd/httpd-2.4.70.tar.gz \
+    && tar xzf httpd-2.4.70.tar.gz
+WORKDIR /build/httpd-2.4.70
+RUN ./configure \
+      --prefix=/usr/local/apache2 \
+      --with-mpm=event \
+      --enable-proxy \
+      --enable-proxy-http \
+      --enable-http2 \
+      --enable-rewrite \
+    && make -j"$(nproc)" \
+    && make install
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libapr1 libaprutil1 libpcre2-8-0 libnghttp2-14 libssl3 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /usr/local/apache2 /usr/local/apache2
+COPY apache/httpd.conf /usr/local/apache2/conf/httpd.conf
+COPY static /usr/local/apache2/htdocs
+EXPOSE 8080
+CMD ["/usr/local/apache2/bin/httpd", "-DFOREGROUND"]
