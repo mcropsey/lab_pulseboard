@@ -16,6 +16,20 @@ target:
   # (.75:30090 is the separate rk Pi cluster - NOT monitored by that sensor.)
   base_url: "http://192.168.1.91"
 
+  # Every entry point the hourly runners send traffic to, one full pass each.
+  #   :80     -> ingress-nginx on each node -> pod port 8080
+  #   :30090  -> Service NodePort on each node -> straight to the apache
+  #              container port 8080 (skips ingress)
+  # Each host:port can show up as its own API host in the inventory, so each
+  # one needs its own learning warmup (pulseboard_learning_warmup.py --base).
+  base_urls:
+    - "http://192.168.1.91"
+    - "http://192.168.1.92"
+    - "http://192.168.1.93"
+    - "http://192.168.1.91:30090"
+    - "http://192.168.1.92:30090"
+    - "http://192.168.1.93:30090"
+
 theme:
   # What every theme write (POST /api/v1/theme) sends, and what the page is
   # put back to after POST /api/v1/theme/reset.

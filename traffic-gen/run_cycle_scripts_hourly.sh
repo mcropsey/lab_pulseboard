@@ -13,6 +13,11 @@ else
     PYTHON="python3"
 fi
 
+# Every entry point in target.base_urls (port 80 + NodePort 30090 on .91-.93).
+DIR="/home/mcropsey/pulseboard-traffic-gen"
+mapfile -t TARGETS < <(cd "$DIR" && "$PYTHON" -c 'import pulseboard_common as pb; print("\n".join(pb.base_urls(pb.load_config())))')
+[ ${#TARGETS[@]} -gt 0 ] || TARGETS=("http://192.168.1.91")
+
 {
     echo "[$TIMESTAMP] Starting PulseBoard cycle scripts traffic generation..."
     cd "$CYCLE_DIR" || exit 1
@@ -22,6 +27,8 @@ fi
         "pulseboard_admin_cycle.py"
     )
 
+    for TARGET in "${TARGETS[@]}"; do
+    export PULSEBOARD_BASE_URL="$TARGET"
     for script in "${CYCLE_SCRIPTS[@]}"; do
         if [ ! -f "$script" ]; then
             echo "[$TIMESTAMP] $script: NOT FOUND"
@@ -29,10 +36,11 @@ fi
         fi
 
         if timeout 60 "$PYTHON" "$script" > /dev/null 2>&1; then
-            echo "[$TIMESTAMP] $script: SUCCESS"
+            echo "[$TIMESTAMP] $TARGET $script: SUCCESS"
         else
-            echo "[$TIMESTAMP] $script: FAILED/TIMEOUT"
+            echo "[$TIMESTAMP] $TARGET $script: FAILED/TIMEOUT"
         fi
+    done
     done
 
     echo "[$TIMESTAMP] Cycle scripts run complete"

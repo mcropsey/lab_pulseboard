@@ -13,10 +13,17 @@ else
     PYTHON="python3"
 fi
 
+# Every entry point in target.base_urls (port 80 + NodePort 30090 on .91-.93).
+DIR="/home/mcropsey/pulseboard-traffic-gen"
+mapfile -t TARGETS < <(cd "$DIR" && "$PYTHON" -c 'import pulseboard_common as pb; print("\n".join(pb.base_urls(pb.load_config())))')
+[ ${#TARGETS[@]} -gt 0 ] || TARGETS=("http://192.168.1.91")
+
 {
     echo "[$TIMESTAMP] Starting PulseBoard baseline training data generation..."
     cd "$BASELINE_DIR" || exit 1
 
+    for TARGET in "${TARGETS[@]}"; do
+    export PULSEBOARD_BASE_URL="$TARGET"
     for i in {01..06}; do
         SCRIPT=$(ls baseline_${i}_*.py 2>/dev/null)
         if [ -z "$SCRIPT" ]; then
@@ -24,11 +31,12 @@ fi
             continue
         fi
 
-        if timeout 20 "$PYTHON" "$SCRIPT" > /dev/null 2>&1; then
-            echo "[$TIMESTAMP] Baseline $i: SUCCESS"
+        if PYTHONPATH="$DIR" timeout 20 "$PYTHON" "$SCRIPT" > /dev/null 2>&1; then
+            echo "[$TIMESTAMP] $TARGET Baseline $i: SUCCESS"
         else
-            echo "[$TIMESTAMP] Baseline $i: FAILED/TIMEOUT"
+            echo "[$TIMESTAMP] $TARGET Baseline $i: FAILED/TIMEOUT"
         fi
+    done
     done
 
     echo "[$TIMESTAMP] Baseline training run complete"

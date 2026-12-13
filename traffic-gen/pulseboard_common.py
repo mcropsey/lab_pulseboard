@@ -54,7 +54,18 @@ def load_config(path: str = DEFAULT_CONFIG) -> dict:
 
 
 def base_url(cfg: dict) -> str:
+    # PULSEBOARD_BASE_URL (set by the hourly runners for each entry in
+    # target.base_urls) wins over target.base_url.
+    env = os.environ.get("PULSEBOARD_BASE_URL", "").strip()
+    if env:
+        return env.rstrip("/")
     return str((cfg.get("target") or {}).get("base_url", "http://192.168.1.91")).rstrip("/")
+
+
+def base_urls(cfg: dict) -> list:
+    """Every entry point the hourly runners and the warmup should cover."""
+    urls = (cfg.get("target") or {}).get("base_urls") or [base_url(cfg)]
+    return [str(u).rstrip("/") for u in urls]
 
 
 def timeout(cfg: dict) -> float:

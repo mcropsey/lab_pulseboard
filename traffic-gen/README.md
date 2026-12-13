@@ -50,7 +50,16 @@ the Noname eBPF sensor), built the same way as `crapi-traffic` and
    ```
 
 2. Check `pulseboard_config.yaml`. The default target is
-   `http://192.168.1.91` (ingress-nginx, port 80).
+   `http://192.168.1.91` (ingress-nginx, port 80). `target.base_urls` lists
+   every entry point the hourly runners cover:
+
+   - `http://192.168.1.91`, `.92`, `.93` - port 80, ingress-nginx
+   - `http://192.168.1.91:30090`, `.92`, `.93` - NodePort, straight to the
+     apache container port 8080
+
+   The runners do one full pass per entry, with `PULSEBOARD_BASE_URL` set to
+   it. Any script can be pointed at one entry the same way:
+   `PULSEBOARD_BASE_URL=http://192.168.1.92:30090 python3 pulseboard_viewer_cycle.py`
 
    ingress-nginx must have `use-forwarded-headers: "true"` (see
    docs/INSTALL.md), or every consumer looks like one IP.
@@ -84,6 +93,15 @@ the Noname eBPF sensor), built the same way as `crapi-traffic` and
    ```
 
    To resume from consumer 1000: `--start 1000 --consumers 1200`.
+
+   Each entry point can show up as its own API host, so run the warmup once
+   per entry in `target.base_urls`, one at a time:
+
+   ```
+   for B in http://192.168.1.91 http://192.168.1.92 http://192.168.1.93 http://192.168.1.91:30090 http://192.168.1.92:30090 http://192.168.1.93:30090; do
+     python3 pulseboard_learning_warmup.py --base $B > logs/learning_warmup_$(echo $B | sed 's|http://||; s|[.:]|_|g')_$(date +%Y%m%d-%H%M).log 2>&1
+   done
+   ```
    To leave the reset API out: `--no-reset`.
 
 3. Hourly normal traffic (optional), with `crontab -e`:
