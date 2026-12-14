@@ -22,7 +22,7 @@ the Noname eBPF sensor), built the same way as `crapi-traffic` and
 |---|-----|-----------------------------------|
 | 1 | `GET /health` | monitoring probe |
 | 2 | `GET /api/v1/host` | "Served by" badge, every 30 s |
-| 3 | `GET /api/v1/theme` | page load, then every 15 s |
+| 3 | `GET /api/v1/theme` | page load, then every 2 s |
 | 4 | `GET /api/v1/hosts` | metrics grid, every 4 s |
 | 5 | `POST /api/v1/theme` | Admin "Save": JSON with all 5 fields |
 | 6 | `POST /api/v1/theme/reset` | Admin "Reset to default": no body |

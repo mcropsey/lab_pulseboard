@@ -158,4 +158,4 @@ setInterval(refreshServedBy, 30000);
 
 setInterval(refreshHosts, 4000);
 setInterval(tickClock, 1000);
-setInterval(refreshTheme, 15000);
+setInterval(refreshTheme, 2000);
