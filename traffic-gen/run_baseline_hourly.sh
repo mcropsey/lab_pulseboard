@@ -41,3 +41,6 @@ mapfile -t TARGETS < <(cd "$DIR" && "$PYTHON" -c 'import pulseboard_common as pb
 
     echo "[$TIMESTAMP] Baseline training run complete"
 } >> "$LOG_FILE" 2>&1
+
+# Ongoing learning: new consumers every run (see run_learning_slice.sh)
+"$(dirname "$(readlink -f "$0")")/run_learning_slice.sh"

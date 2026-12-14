@@ -134,3 +134,17 @@ baseline calls use small separate pools, so they look like returning users.
 
 Keep `threads` low (default 3). `/api/v1/hosts` queries Prometheus on every
 call.
+
+## Ongoing learning
+
+Every `run_baseline_hourly.sh` run ends by calling `run_learning_slice.sh`, which
+sends a small batch of NEW consumers (default 25, set `LEARN_CONSUMERS` to change)
+so the APIs keep learning. Consumer IPs come from the consumer index, so the next
+index is saved in `.learning_next_idx` (starts at 5000, after the first warmup).
+Log: `logs/learning_slice.log`.
+
+To run one batch by hand:
+
+```
+./run_learning_slice.sh 25
+```

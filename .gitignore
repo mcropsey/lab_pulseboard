@@ -9,3 +9,6 @@ __pycache__/
 *.bak
 *.bak-*
 *.bak.*
+
+# learning slice state
+traffic-gen/.learning_next_idx
