@@ -1,0 +1,42 @@
+# Exported from the live .91 kubeadm cluster (ubuntu-1..3, amd64) on 2026-12-14, cleaned.
+#
+# pulseboard       NodePort :30090 (bypasses ingress: kube-proxy picks pods at random).
+# pulseboard-host  same pods, used ONLY for /api/v1/host (the "Served by" badge). A page load
+#                  makes 6 requests (6 mod 3 = 0), so with one shared round-robin the badge would
+#                  land on the same node every refresh. Its own Service = its own counter, so
+#                  each refresh shows the next node.
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulseboard
+  namespace: pulseboard
+spec:
+  externalTrafficPolicy: Cluster
+  ports:
+  - nodePort: 30090
+    port: 80
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app: pulseboard
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    note: same pods as svc/pulseboard; separate so the Served-by badge gets its own
+      round-robin counter in ingress-nginx
+  labels:
+    app: pulseboard
+  name: pulseboard-host
+  namespace: pulseboard
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app: pulseboard
+  type: ClusterIP

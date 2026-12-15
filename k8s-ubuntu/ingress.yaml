@@ -1,0 +1,36 @@
+# Exported from the live .91 kubeadm cluster (ubuntu-1..3, amd64) on 2026-12-14, cleaned.
+# ingress-nginx (class nginx) on :80 of every node. pulseboard-host: see service.yaml.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  labels:
+    app: pulseboard
+  name: pulseboard
+  namespace: pulseboard
+spec:
+  defaultBackend:
+    service:
+      name: pulseboard
+      port:
+        number: 80
+  ingressClassName: nginx
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  labels:
+    app: pulseboard
+  name: pulseboard-host
+  namespace: pulseboard
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - backend:
+          service:
+            name: pulseboard-host
+            port:
+              number: 80
+        path: /api/v1/host
+        pathType: Exact

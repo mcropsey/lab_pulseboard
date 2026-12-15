@@ -1,0 +1,22 @@
+# Exported from the live .91 kubeadm cluster (ubuntu-1..3, amd64) on 2026-12-14, cleaned.
+#
+# The ingress-nginx controller ConfigMap. ingress-nginx is installed from the upstream
+# deploy.yaml by URL, and re-applying that RESETS this ConfigMap, so apply this file after
+# any ingress-nginx install/upgrade:
+#   use-forwarded-headers "true"  client X-Forwarded-For reaches the pods (traffic-gen consumers)
+#   worker-processes "1"          one round-robin counter per controller = strict 1-2-3 order
+#                                 (2 workers = 2 counters = uneven order)
+apiVersion: v1
+data:
+  use-forwarded-headers: 'true'
+  worker-processes: '1'
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/component: controller
+    app.kubernetes.io/instance: ingress-nginx
+    app.kubernetes.io/name: ingress-nginx
+    app.kubernetes.io/part-of: ingress-nginx
+    app.kubernetes.io/version: 1.15.1
+  name: ingress-nginx-controller
+  namespace: ingress-nginx

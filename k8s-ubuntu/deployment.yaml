@@ -1,0 +1,127 @@
+# Exported from the live .91 kubeadm cluster (ubuntu-1..3, amd64) on 2026-12-14, cleaned.
+#
+# HA: 3 replicas, ONE PER NODE when possible (soft rules: preferred podAntiAffinity +
+# topologySpread ScheduleAnyway). If nodes are down, the pods double up on the survivors,
+# so the page is only down when all 3 nodes are down. Do NOT make these rules required /
+# DoNotSchedule: pods then stay Pending and a rollout can take the page down.
+# Rollouts: maxSurge 0 / maxUnavailable 1 = one pod replaced in place at a time (keeps 1 per node).
+# preStop sleep 10s: ingress-nginx drops the pod before it stops (no failed requests on swaps).
+# Images: amd64-only "-amd64" tags. The plain v2-20261209 tag in the .75 registry is the
+# arm64 (Pi) build: never use it here (exec format error).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: pulseboard
+  name: pulseboard
+  namespace: pulseboard
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: pulseboard
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: pulseboard
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: pulseboard
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+      containers:
+      - image: 192.168.1.75:32000/pulseboard-apache:v3-20261214-amd64
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 10
+        livenessProbe:
+          initialDelaySeconds: 8
+          periodSeconds: 20
+          tcpSocket:
+            port: 8080
+          timeoutSeconds: 3
+        name: apache
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 64Mi
+      - env:
+        - name: PROMETHEUS_URL
+          value: http://192.168.1.98:9090
+        - name: REDIS_URL
+          value: redis://pulseboard-redis:6379/0
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: NODE_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.hostIP
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        image: 192.168.1.75:32000/pulseboard-app:v2-20261209-amd64
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 10
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 20
+          successThreshold: 1
+          timeoutSeconds: 3
+        name: app
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 3
+          periodSeconds: 10
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: '1'
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 64Mi
+      topologySpreadConstraints:
+      - labelSelector:
+          matchLabels:
+            app: pulseboard
+        maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway

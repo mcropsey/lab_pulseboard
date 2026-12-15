@@ -17,7 +17,8 @@ target (Akamai API Security / Noname).
 | `app/` | Source: Flask API (`app.py`), web page (`static/`), Apache front end (`apache/`) |
 | `app/Dockerfile` | Flask/gunicorn image (`pulseboard-app`) |
 | `app/apache/Dockerfile.apache` | Apache image (`pulseboard-apache`): serves `static/`, proxies `/api/` and `/health` to Flask |
-| `k8s/` | Kubernetes manifests: namespace, Redis (shared theme), deployment, service, ingress |
+| `k8s/` | Kubernetes manifests for the **Pi cluster** (microk8s rk1-rk3, arm64): namespace, Redis (shared theme), deployment, service, ingress |
+| `k8s-ubuntu/` | Kubernetes manifests for the **kubeadm cluster on ubuntu-1..3** (.91-.93, amd64), exported from the live cluster: HA one-pod-per-node, round-robin badge, ingress-nginx settings. See [Deploy on the ubuntu cluster](#deploy-on-the-ubuntu-cluster-91-93) |
 | `pulseboard-openapi.json` | OpenAPI spec for the 6 APIs |
 | `traffic-gen/` | Scripts that train (learning period) and exercise the APIs with normal traffic. See `traffic-gen/README.md` and `traffic-gen/docs/INSTALL.md` |
 
@@ -83,3 +84,61 @@ Run on an arm64 node with access to the cluster registry (`localhost:32000` on t
 
 `app.py` reads `PROMETHEUS_URL` (default `http://192.168.1.98:9090`) and `REDIS_URL`
 from the environment; both are set in `k8s/deployment.yaml`.
+
+
+## Deploy on the ubuntu cluster (.91-.93)
+
+`k8s-ubuntu/` matches the live kubeadm cluster (checked with `kubectl diff`: no changes).
+It differs from `k8s/` in four ways:
+
+| | `k8s/` (Pi) | `k8s-ubuntu/` (ubuntu) |
+|---|---|---|
+| Images | arm64 tags (`v2-20261209`) | amd64-only tags (`...-amd64`) |
+| Pod placement | hard spread (`DoNotSchedule`) | soft: one pod per node when possible, pods double up on surviving nodes, so the page is only down when all 3 nodes are down |
+| Rollouts | default | one pod replaced at a time (`maxSurge 0`, `maxUnavailable 1`), plus a 10 s `preStop` pause so no requests fail |
+| Ingress | microk8s class `public` | ingress-nginx class `nginx`, plus `pulseboard-host` so each refresh shows the next node |
+
+**Images.** In the `.75` registry, the plain `pulseboard-app:v2-20261209` tag is the **arm64** build. Never use it on the
+ubuntu nodes (the pod fails with `exec format error`). Use the `-amd64` tags.
+
+1. Apply the manifests:
+
+   ```
+   kubectl apply -f k8s-ubuntu/namespace.yaml
+   kubectl apply -f k8s-ubuntu/redis.yaml
+   kubectl apply -f k8s-ubuntu/deployment.yaml
+   kubectl apply -f k8s-ubuntu/service.yaml
+   kubectl apply -f k8s-ubuntu/ingress.yaml
+   kubectl apply -f k8s-ubuntu/ingress-nginx-config.yaml
+   ```
+
+   Apply `ingress-nginx-config.yaml` again after any ingress-nginx install or upgrade: the upstream `deploy.yaml`
+   resets it.
+
+2. Check there is one pod per node:
+
+   ```
+   kubectl -n pulseboard get pods -l app=pulseboard -o wide
+   ```
+
+   Expected output: 3 `pulseboard` pods `Running`, one each on `ubuntu-1`, `ubuntu-2` and `ubuntu-3`.
+
+3. Check round-robin (each request goes to the next node):
+
+   ```
+   for i in 1 2 3 4 5 6; do curl -s http://192.168.1.91/api/v1/host; done
+   ```
+
+   Expected output: the `"node"` value cycles through `ubuntu-1`, `ubuntu-2`, `ubuntu-3` in a fixed order, for example:
+
+   ```
+   {"node":"ubuntu-2",...}
+   {"node":"ubuntu-1",...}
+   {"node":"ubuntu-3",...}
+   {"node":"ubuntu-2",...}
+   {"node":"ubuntu-1",...}
+   {"node":"ubuntu-3",...}
+   ```
+
+   In a browser, each refresh of `http://192.168.1.91/` shows the next node in the "Served by" badge. Use port 80:
+   NodePort `:30090` bypasses ingress-nginx and picks pods at random.

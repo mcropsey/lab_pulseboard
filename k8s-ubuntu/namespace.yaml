@@ -1,0 +1,5 @@
+# Exported from the live .91 kubeadm cluster (ubuntu-1..3, amd64) on 2026-12-14, cleaned.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pulseboard
