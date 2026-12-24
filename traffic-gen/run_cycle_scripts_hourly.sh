@@ -18,6 +18,15 @@ DIR="/home/mcropsey/pulseboard-traffic-gen"
 mapfile -t TARGETS < <(cd "$DIR" && "$PYTHON" -c 'import pulseboard_common as pb; print("\n".join(pb.base_urls(pb.load_config())))')
 [ ${#TARGETS[@]} -gt 0 ] || TARGETS=("http://192.168.1.91")
 
+# Skip entry points that are down (e.g. ubuntu-2/3 powered off); they are picked
+# up again automatically once they answer.
+UP=()
+for T in "${TARGETS[@]}"; do
+    if curl -sf -o /dev/null -m 5 "$T/health"; then UP+=("$T")
+    else echo "[$TIMESTAMP] $T is down - skipped" >> "$LOG_FILE"; fi
+done
+TARGETS=("${UP[@]}")
+
 {
     echo "[$TIMESTAMP] Starting PulseBoard cycle scripts traffic generation..."
     cd "$CYCLE_DIR" || exit 1
