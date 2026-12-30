@@ -19,7 +19,7 @@ spec:
           labelSelector: {matchLabels: {app: pulseboard}}
       containers:
         - name: apache
-          image: 192.168.1.75:32000/pulseboard-apache:v2-20261230
+          image: localhost:32000/pulseboard-apache:v2-20261230
           ports: [{containerPort: 8080}]
           readinessProbe:
             httpGet: {path: /health, port: 8080}
@@ -35,7 +35,7 @@ spec:
             requests: {cpu: "50m", memory: "64Mi"}
             limits: {cpu: "500m", memory: "128Mi"}
         - name: app
-          image: 192.168.1.75:32000/pulseboard-app:v2-20261230
+          image: localhost:32000/pulseboard-app:v2-20261230
           env:
             - name: PROMETHEUS_URL
               value: "http://192.168.1.98:9090"
