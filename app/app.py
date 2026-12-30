@@ -28,10 +28,9 @@ app = Flask(__name__, static_folder=None)
 # ---------------------------------------------------------------------------
 # Theme state - shared across every replica and gunicorn worker via Redis
 # (REDIS_URL), so a defacement shows on every refresh no matter which
-# node/pod/worker answers. Redis runs without persistence, so restoring the
-# default look is either:
+# node/pod/worker answers. Redis persists the theme across restarts, so to
+# restore the default look:
 #   curl -X POST http://<node>:30090/api/v1/theme/reset
-#   kubectl -n pulseboard rollout restart deployment/pulseboard-redis
 # Without REDIS_URL (or if Redis is unreachable) it falls back to per-process
 # memory, which is the old behaviour: each worker has its own copy.
 # ---------------------------------------------------------------------------
