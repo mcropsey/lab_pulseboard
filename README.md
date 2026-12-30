@@ -93,12 +93,12 @@ It differs from `k8s/` in four ways:
 
 | | `k8s/` (Pi) | `k8s-ubuntu/` (ubuntu) |
 |---|---|---|
-| Images | arm64 tags (`v2-20261209`) | amd64-only tags (`...-amd64`) |
+| Images | arm64 tags (`v2-20261230`) | amd64-only tags (`...-amd64`) |
 | Pod placement | hard spread (`DoNotSchedule`) | soft: one pod per node when possible, pods double up on surviving nodes, so the page is only down when all 3 nodes are down |
 | Rollouts | default | one pod replaced at a time (`maxSurge 0`, `maxUnavailable 1`), plus a 10 s `preStop` pause so no requests fail |
 | Ingress | microk8s class `public` | ingress-nginx class `nginx`, plus `pulseboard-host` so each refresh shows the next node |
 
-**Images.** In the `.75` registry, the plain `pulseboard-app:v2-20261209` tag is the **arm64** build. Never use it on the
+**Images.** In the `.75` registry, plain tags such as `pulseboard-app:v2-20261230` are **arm64** builds. Never use them on the
 ubuntu nodes (the pod fails with `exec format error`). Use the `-amd64` tags.
 
 1. Apply the manifests:

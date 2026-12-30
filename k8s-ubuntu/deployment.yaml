@@ -40,7 +40,7 @@ spec:
               topologyKey: kubernetes.io/hostname
             weight: 100
       containers:
-      - image: 192.168.1.75:32000/pulseboard-apache:v3-20261214-amd64
+      - image: 192.168.1.75:32000/pulseboard-apache:v3-20261230-amd64
         lifecycle:
           preStop:
             sleep:
@@ -89,7 +89,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: status.podIP
-        image: 192.168.1.75:32000/pulseboard-app:v2-20261209-amd64
+        image: 192.168.1.75:32000/pulseboard-app:v2-20261230-amd64
         lifecycle:
           preStop:
             sleep:

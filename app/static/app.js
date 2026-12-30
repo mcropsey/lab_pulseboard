@@ -12,7 +12,7 @@ const HOSTS_API = "/api/v1/hosts";
 const HOST_INFO_API = "/api/v1/host";
 
 function applyTheme(t) {
-  document.documentElement.style.setProperty("--bg-color", t.bg_color || "#0f172a");
+  document.documentElement.style.setProperty("--bg-color", t.bg_color || "#000000");
   document.documentElement.style.setProperty("--text-color", t.text_color || "#e2e8f0");
   document.documentElement.style.setProperty("--accent-color", t.accent_color || "#38bdf8");
   document.title = t.title || "Lab PulseBoard";
@@ -28,7 +28,7 @@ function applyTheme(t) {
   }
 
   document.getElementById("f-title").value = t.title || "";
-  document.getElementById("f-bg").value = t.bg_color || "#0f172a";
+  document.getElementById("f-bg").value = t.bg_color || "#000000";
   document.getElementById("f-text").value = t.text_color || "#e2e8f0";
   document.getElementById("f-accent").value = t.accent_color || "#38bdf8";
   document.getElementById("f-banner").value = t.banner_html || "";

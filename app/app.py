@@ -36,7 +36,7 @@ app = Flask(__name__, static_folder=None)
 # ---------------------------------------------------------------------------
 DEFAULT_THEME = {
     "title": "Lab PulseBoard",
-    "bg_color": "#0f172a",
+    "bg_color": "#000000",
     "text_color": "#e2e8f0",
     "accent_color": "#38bdf8",
     "banner_html": "",
