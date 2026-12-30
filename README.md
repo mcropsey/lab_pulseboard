@@ -19,6 +19,7 @@ target (Akamai API Security / Noname).
 | `app/apache/Dockerfile.apache` | Apache image (`pulseboard-apache`): serves `static/`, proxies `/api/` and `/health` to Flask |
 | `k8s/` | Kubernetes manifests for the **Pi cluster** (microk8s rk1-rk3, arm64): namespace, Redis (shared theme), deployment, service, ingress |
 | `k8s-ubuntu/` | Kubernetes manifests for the **kubeadm cluster on ubuntu-1..3** (.91-.93, amd64), exported from the live cluster: HA one-pod-per-node, round-robin badge, ingress-nginx settings. See [Deploy on the ubuntu cluster](#deploy-on-the-ubuntu-cluster-91-93) |
+| `backup/` | Backup and restore scripts for the **Pi cluster**. See [Back up and restore the Pi cluster](#back-up-and-restore-the-pi-cluster) |
 | `pulseboard-openapi.json` | OpenAPI spec for the 6 APIs |
 | `traffic-gen/` | Scripts that train (learning period) and exercise the APIs with normal traffic. See `traffic-gen/README.md` and `traffic-gen/docs/INSTALL.md` |
 
@@ -142,3 +143,42 @@ ubuntu nodes (the pod fails with `exec format error`). Use the `-amd64` tags.
 
    In a browser, each refresh of `http://192.168.1.91/` shows the next node in the "Served by" badge. Use port 80:
    NodePort `:30090` bypasses ingress-nginx and picks pods at random.
+
+## Back up and restore the Pi cluster
+
+`backup/` holds the scripts from `~/backups/pulseboard/` on rk1, rk2 and rk3. If you change one here, copy it to
+all three. Do not commit the backup folders: they are large and include any Kubernetes secrets in the namespace.
+
+1. Install the scripts (on a Pi, from this repo):
+
+   ```
+   mkdir -p ~/backups/pulseboard
+   cp backup/backup.sh backup/restore.sh backup/desired-theme.json ~/backups/pulseboard/
+   ```
+
+2. Make a backup:
+
+   ```
+   ~/backups/pulseboard/backup.sh
+   ```
+
+   Expected output: the last line is `Done: /home/<user>/backups/pulseboard/<timestamp>`. The `latest` link now points
+   to it. The backup is only on this node; copy the folder to the other Pis yourself.
+
+3. Restore everything (images, manifests, theme; restarts the app pods):
+
+   ```
+   ~/backups/pulseboard/latest/restore.sh
+   ```
+
+   Expected output: the last line is `OK: all 30 reads match the backup`.
+
+4. Restore only the theme (undo a defacement):
+
+   ```
+   ~/backups/pulseboard/latest/restore.sh --theme-only
+   ```
+
+   Expected output: the last line is `OK: all 30 reads match the backup`.
+
+The theme that gets restored is `desired-theme.json`, not the live one, which may be defaced.
